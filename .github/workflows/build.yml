@@ -1,0 +1,30 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify retry handling
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Verify
+        run: python3 .github/scripts/maven_retry.py verify
+      - name: PMD
+        run: python3 .github/scripts/maven_retry.py pmd
+      - name: Upload plugin jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: EnthusiaCommend
+          path: target/EnthusiaCommend-*.jar
+          if-no-files-found: error
